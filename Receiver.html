@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini-Decimen • Receiver Studio</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-a: #eef2ff; --bg-b: #e0f2fe;
+      --blob-1: #818cf8; --blob-2: #22d3ee;
+      --accent-1: #4f46e5; --accent-2: #0891b2;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.9);
+      --border: rgba(255, 255, 255, 0.65);
+      --text: #0f172a; --muted: #475569;
+      --ok: #059669; --ok-bg: rgba(16, 185, 129, 0.16);
+      --warn-bg: rgba(245, 158, 11, 0.2);
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+    [data-theme="peach"] { --bg-a: #fff1f2; --bg-b: #ffedd5; --blob-1: #fb7185; --blob-2: #fb923c; --accent-1: #e11d48; --accent-2: #ea580c; }
+    [data-theme="mint"] { --bg-a: #ecfdf5; --bg-b: #ccfbf1; --blob-1: #34d399; --blob-2: #2dd4bf; --accent-1: #059669; --accent-2: #0d9488; }
+    [data-theme="lavender"] { --bg-a: #faf5ff; --bg-b: #fce7f3; --blob-1: #c084fc; --blob-2: #f472b6; --accent-1: #9333ea; --accent-2: #db2777; }
+    [data-theme="cyber"] {
+      --bg-a: #090d1a; --bg-b: #111b33; --blob-1: #00f5d4; --blob-2: #8b5cf6;
+      --accent-1: #06b6d4; --accent-2: #a855f7;
+      --glass: rgba(15, 23, 42, 0.66); --glass-strong: rgba(30, 41, 59, 0.88);
+      --border: rgba(255, 255, 255, 0.16); --text: #f8fafc; --muted: #94a3b8;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh; color: var(--text);
+      background: linear-gradient(150deg, var(--bg-a), var(--bg-b));
+      padding: 14px; display: flex; justify-content: center; overflow-x: hidden;
+      transition: background 0.9s ease, color 0.4s ease;
+    }
+    .orb {
+      position: fixed; border-radius: 50%; filter: blur(60px); opacity: 0.45;
+      pointer-events: none; z-index: 0; animation: floatOrb 10s ease-in-out infinite alternate;
+    }
+    .orb.one { width: 260px; height: 260px; top: -60px; left: -60px; background: var(--blob-1); }
+    .orb.two { width: 290px; height: 290px; bottom: -80px; right: -70px; background: var(--blob-2); animation-delay: -4s; }
+    @keyframes floatOrb { from { transform: translate(0,0); } to { transform: translate(24px,18px); } }
+
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.24rem; font-weight: 900; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand p { font-size: 0.72rem; color: var(--muted); }
+
+    .controls-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border); background: var(--glass); backdrop-filter: blur(14px);
+      color: var(--text); border-radius: 99px; padding: 6px 10px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .chip-btn.active { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: transparent; }
+    .swatches { display: flex; gap: 4px; padding: 4px 6px; border-radius: 99px; background: var(--glass); border: 1px solid var(--border); }
+    .sw { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #fff; cursor: pointer; }
+    .sw.aurora { background: linear-gradient(135deg, #4f46e5, #0891b2); }
+    .sw.peach { background: linear-gradient(135deg, #e11d48, #ea580c); }
+    .sw.mint { background: linear-gradient(135deg, #059669, #0d9488); }
+    .sw.lavender { background: linear-gradient(135deg, #9333ea, #db2777); }
+    .sw.cyber { background: linear-gradient(135deg, #00f5d4, #8b5cf6); }
+
+    .card {
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(20px);
+      border-radius: 20px; padding: 14px; box-shadow: var(--shadow);
+    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: rgba(148,163,184,0.2); padding: 4px; border-radius: 12px; margin-bottom: 10px; }
+    .tab { border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 0.78rem; padding: 8px; border-radius: 9px; cursor: pointer; }
+    .tab.active { background: var(--glass-strong); color: var(--accent-1); }
+
+    #reader { width: 100%; border-radius: 14px; overflow: hidden; min-height: 190px; background: #0f172a; }
+    textarea { width: 100%; min-height: 92px; border-radius: 12px; border: 1px solid var(--border); background: var(--glass-strong); color: var(--text); padding: 10px; font-family: monospace; font-size: 0.76rem; }
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 84px; border: none; border-radius: 12px; padding: 10px; font-weight: 800; font-size: 0.8rem; cursor: pointer; }
+    .btn-go { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; }
+    .btn-sec { background: var(--glass-strong); color: var(--text); border: 1px solid var(--border); }
+
+    .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    .h-box { background: var(--glass-strong); border: 1px solid var(--border); border-radius: 12px; padding: 7px 4px; text-align: center; }
+    .h-box span { display: block; font-size: 0.6rem; color: var(--muted); font-weight: 700; }
+    .h-box strong { font-size: 0.84rem; color: var(--accent-1); }
+
+    .matrix { display: flex; flex-wrap: wrap; gap: 5px; max-height: 82px; overflow-y: auto; margin-top: 6px; }
+    .tile { width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; font-size: 0.62rem; font-weight: 800; background: var(--glass-strong); border: 1px solid var(--border); color: var(--muted); }
+    .tile.got { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; border-color: transparent; }
+
+    .output { margin-top: 8px; background: var(--glass-strong); border: 1px solid var(--border); border-radius: 12px; padding: 10px; font-size: 0.84rem; white-space: pre-wrap; max-height: 160px; overflow-y: auto; }
+    .log { margin-top: 8px; max-height: 110px; overflow-y: auto; font-family: monospace; font-size: 0.7rem; background: var(--glass-strong); border: 1px solid var(--border); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .pill { font-size: 0.66rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); }
+    .hidden { display: none !important; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 800; }
+  </style>
+</head>
+<body data-theme="aurora">
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Mini-Decimen RX</h1>
+        <p id="themeLabel">Theme: Aurora • Glass Studio</p>
+      </div>
+      <div class="controls-top">
+        <button class="chip-btn" id="muteBtn" onclick="toggleMute()">🔊 Buzz ON</button>
+        <button class="chip-btn active" id="autoBtn" onclick="toggleAutoTheme()">✨ Auto-Cycle</button>
+        <div class="swatches">
+          <div class="sw aurora" onclick="pickTheme('aurora')"></div>
+          <div class="sw peach" onclick="pickTheme('peach')"></div>
+          <div class="sw mint" onclick="pickTheme('mint')"></div>
+          <div class="sw lavender" onclick="pickTheme('lavender')"></div>
+          <div class="sw cyber" onclick="pickTheme('cyber')"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" id="tCam" onclick="switchTab('cam')">📷 Camera</button>
+        <button class="tab" id="tImg" onclick="switchTab('img')">🖼️ Image</button>
+        <button class="tab" id="tSim" onclick="switchTab('sim')">🧪 Paste</button>
+      </div>
+
+      <div id="pCam">
+        <div id="reader"></div>
+        <div class="btn-row">
+          <button class="btn btn-go" onclick="startCam()">▶ Scan</button>
+          <button class="btn btn-sec" onclick="stopCam()">⏹ Stop</button>
+          <button class="btn btn-sec" onclick="resetRx()">🔄 Reset</button>
+        </div>
+      </div>
+
+      <div id="pImg" class="hidden">
+        <input type="file" id="imgFile" accept="image/*" style="width:100%; padding:10px; background:var(--glass-strong); border-radius:12px;" />
+      </div>
+
+      <div id="pSim" class="hidden">
+        <textarea id="simBox" placeholder="Paste MD|... packets here..."></textarea>
+        <div class="btn-row">
+          <button class="btn btn-go" onclick="runSim(false)">⚡ Assemble</button>
+          <button class="btn btn-sec" onclick="runSim(true)">🔀 Shuffle</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hud">
+        <div class="h-box"><span>CHUNKS</span><strong id="cStat">0/?</strong></div>
+        <div class="h-box"><span>DUPES</span><strong id="dStat">0</strong></div>
+        <div class="h-box"><span>MISSING</span><strong id="mStat">-</strong></div>
+        <div class="h-box"><span>HASH</span><strong id="hStat">WAIT</strong></div>
+      </div>
+      <div class="section-head">
+        <span>Chunk Matrix</span>
+        <span class="pill" id="metaPill">IDLE</span>
+      </div>
+      <div class="matrix" id="matrix"></div>
+      <div class="output" id="outBox">Decoded output will appear here...</div>
+      <div class="btn-row">
+        <button class="btn btn-go" onclick="copyOut()">📋 Copy Result</button>
+        <button class="btn btn-sec" onclick="exportLog()">⬇ Export Log</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span>Scanner & Integrity Log</span>
+        <a href="./sender.html" style="color:var(--accent-1); font-size:0.74rem; font-weight:700; text-decoration:none;">← Sender</a>
+      </div>
+      <div class="log" id="rxLog"></div>
+    </div>
+  </div>
+
+  <div id="hiddenImgScan" style="display:none;"></div>
+
+  <script>
+    const THEMES = ["aurora", "peach", "mint", "lavender", "cyber"];
+    let themeIdx = 0, autoTheme = true;
+    let muted = localStorage.getItem("decimen_muted") === "1";
+    let cam = null, scanning = false, lastRaw = "";
+    let meta = null, chunks = {}, total = 0, dupes = 0, finalText = "";
+
+    function applyTheme(name) {
+      document.body.setAttribute("data-theme", name);
+      themeIdx = Math.max(0, THEMES.indexOf(name));
+      document.getElementById("themeLabel").textContent =
+        `Theme: ${name[0].toUpperCase() + name.slice(1)} • ${autoTheme ? "Auto-Cycling" : "Locked"}`;
+    }
+    function pickTheme(name) { autoTheme = false; document.getElementById("autoBtn").classList.remove("active"); applyTheme(name); }
+    function toggleAutoTheme() { autoTheme = !autoTheme; document.getElementById("autoBtn").classList.toggle("active", autoTheme); applyTheme(THEMES[themeIdx]); }
+    setInterval(() => { if (autoTheme) { themeIdx = (themeIdx + 1) % THEMES.length; applyTheme(THEMES[themeIdx]); } }, 4500);
+
+    function updateMuteBtn() {
+      const b = document.getElementById("muteBtn");
+      b.textContent = muted ? "🔇 Buzz OFF" : "🔊 Buzz ON";
+      b.classList.toggle("active", !muted);
+    }
+    function toggleMute() { muted = !muted; localStorage.setItem("decimen_muted", muted ? "1" : "0"); updateMuteBtn(); }
+
+    function buzz(freq = 820, ms = 45) {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine"; osc.frequency.value = freq; gain.gain.value = 0.05;
+        osc.connect(gain); gain.connect(ctx.destination); osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, ms);
+      } catch (_) {}
+    }
+
+    function logRx(msg) {
+      const el = document.getElementById("rxLog");
+      const d = document.createElement("div");
+      d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      el.prepend(d);
+    }
+
+    function switchTab(t) {
+      ["cam", "img", "sim"].forEach(k => {
+        const cap = k[0].toUpperCase() + k.slice(1);
+        document.getElementById("t" + cap).classList.toggle("active", k === t);
+        document.getElementById("p" + cap).classList.toggle("hidden", k !== t);
+      });
+      if (t !== "cam") stopCam();
+    }
+
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function ingest(raw) {
+      const text = (raw || "").trim();
+      if (!text) return;
+      if (!text.startsWith("MD|")) {
+        finalText = text;
+        document.getElementById("outBox").textContent = text;
+        logRx("Standard QR decoded.");
+        buzz(660, 60);
+        return;
+      }
+      const p = text.split("|");
+      const idx = parseInt(p[1], 10);
+      const t = parseInt(p[2], 10);
+      if (isNaN(idx) || isNaN(t) || t <= 0) return;
+      total = t;
+
+      if (idx === 0 && p[3] === "META") {
+        meta = { name: p[5] || "note.txt", hash: p[6] || "" };
+        document.getElementById("metaPill").textContent = `${meta.name} (${total})`;
+        logRx(`META received: hash ${meta.hash}`);
+        buzz(580, 50);
+      } else if (idx >= 1 && idx <= total) {
+        if (chunks[idx]) {
+          dupes++;
+          logRx(`Duplicate chunk #${idx} skipped.`);
+        } else {
+          chunks[idx] = p.slice(3).join("|");
+          logRx(`Captured chunk #${idx}/${total}.`);
+          buzz(880, 40);
+        }
+      }
+      renderHUD();
+    }
+
+    function renderHUD() {
+      const got = Object.keys(chunks).length;
+      document.getElementById("cStat").textContent = `${got}/${total || "?"}`;
+      document.getElementById("dStat").textContent = String(dupes);
+
+      const missing = [];
+      for (let i = 1; i <= total; i++) if (!chunks[i]) missing.push(i);
+      document.getElementById("mStat").textContent = total ? (missing.length ? missing.slice(0, 3).join(",") : "0") : "-";
+
+      const m = document.getElementById("matrix");
+      m.innerHTML = "";
+      for (let i = 1; i <= total; i++) {
+        const d = document.createElement("div");
+        d.className = "tile" + (chunks[i] ? " got" : "");
+        d.textContent = i;
+        m.appendChild(d);
+      }
+
+      if (total && got === total) {
+        let out = "";
+        for (let i = 1; i <= total; i++) out += chunks[i] || "";
+        finalText = out;
+        document.getElementById("outBox").textContent = out;
+        const calc = miniHash(out);
+        const ok = meta && meta.hash ? calc === meta.hash : true;
+        document.getElementById("hStat").textContent = ok ? "OK" : "MISMATCH";
+        logRx(ok ? `Verified (${calc})` : `Hash mismatch: got ${calc}`);
+        buzz(1080, 120);
+        stopCam();
+      }
+    }
+
+    async function startCam() {
+      if (scanning) return;
+      if (!cam) cam = new Html5Qrcode("reader");
+      try {
+        await cam.start({ facingMode: "environment" }, { fps: 12, qrbox: { width: 220, height: 220 } }, (txt) => {
+          if (txt !== lastRaw) { lastRaw = txt; ingest(txt); }
+        }, () => {});
+        scanning = true;
+        logRx("Camera scanner started.");
+      } catch (e) {
+        logRx("Camera error: " + e);
+      }
+    }
+
+    async function stopCam() {
+      if (cam && scanning) { try { await cam.stop(); } catch (_) {} }
+      scanning = false;
+    }
+
+    function resetRx() {
+      meta = null; chunks = {}; total = 0; dupes = 0; lastRaw = ""; finalText = "";
+      renderHUD();
+      document.getElementById("outBox").textContent = "Decoded output will appear here...";
+      document.getElementById("hStat").textContent = "WAIT";
+      logRx("Receiver reset.");
+    }
+
+    document.getElementById("imgFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const fs = new Html5Qrcode("hiddenImgScan");
+      try { ingest(await fs.scanFile(f, false)); } catch { logRx("No QR found in image."); }
+      fs.clear();
+      e.target.value = "";
+    });
+
+    function runSim(shuffle) {
+      const lines = document.getElementById("simBox").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      resetRx();
+      if (shuffle) lines.sort(() => Math.random() - 0.5);
+      let i = 0;
+      const iv = setInterval(() => {
+        if (i >= lines.length) return clearInterval(iv);
+        ingest(lines[i++]);
+      }, 120);
+    }
+
+    function copyOut() { navigator.clipboard.writeText(finalText).then(() => logRx("Result copied.")); }
+    function exportLog() {
+      const blob = new Blob([document.getElementById("rxLog").innerText], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "decimen-rx-log.txt";
+      a.click();
+    }
+
+    updateMuteBtn();
+    applyTheme("aurora");
+  </script>
+</body>
+</html>
