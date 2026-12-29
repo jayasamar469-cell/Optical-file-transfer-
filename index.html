@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decimen • Switch Mode</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      color: #0f172a;
+      background: linear-gradient(145deg, #eef2ff, #e0f2fe, #fce7f3);
+    }
+    .panel {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+    h1 { font-size: 1.5rem; font-weight: 900; }
+    p { font-size: 0.86rem; color: #475569; }
+    a {
+      text-decoration: none;
+      padding: 15px 16px;
+      border-radius: 16px;
+      font-weight: 800;
+      font-size: 0.98rem;
+      transition: transform 0.15s ease;
+    }
+    a:active { transform: scale(0.97); }
+    .tx {
+      background: linear-gradient(135deg, #4f46e5, #0891b2);
+      color: #fff;
+    }
+    .rx {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+    }
+    .note { font-size: 0.74rem; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>Decimen Transfer</h1>
+    <p>Choose which mode you want to open on this device.</p>
+    <a class="tx" href="./sender.html">📤 Open Sender (TX)</a>
+    <a class="rx" href="./receiver.html">📥 Open Receiver (RX)</a>
+    <div class="note">Both pages run from the same repository.</div>
+  </div>
+</body>
+</html>
