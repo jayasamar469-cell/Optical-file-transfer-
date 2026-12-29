@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini-Decimen • Sender Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-a: #eef2ff;
+      --bg-b: #e0f2fe;
+      --blob-1: #818cf8;
+      --blob-2: #22d3ee;
+      --accent-1: #4f46e5;
+      --accent-2: #0891b2;
+      --glass: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.9);
+      --border: rgba(255, 255, 255, 0.65);
+      --text: #0f172a;
+      --muted: #475569;
+      --ok: #059669;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.12);
+    }
+
+    [data-theme="peach"] {
+      --bg-a: #fff1f2; --bg-b: #ffedd5;
+      --blob-1: #fb7185; --blob-2: #fb923c;
+      --accent-1: #e11d48; --accent-2: #ea580c;
+    }
+
+    [data-theme="mint"] {
+      --bg-a: #ecfdf5; --bg-b: #ccfbf1;
+      --blob-1: #34d399; --blob-2: #2dd4bf;
+      --accent-1: #059669; --accent-2: #0d9488;
+    }
+
+    [data-theme="lavender"] {
+      --bg-a: #faf5ff; --bg-b: #fce7f3;
+      --blob-1: #c084fc; --blob-2: #f472b6;
+      --accent-1: #9333ea; --accent-2: #db2777;
+    }
+
+    [data-theme="cyber"] {
+      --bg-a: #090d1a; --bg-b: #111b33;
+      --blob-1: #00f5d4; --blob-2: #8b5cf6;
+      --accent-1: #06b6d4; --accent-2: #a855f7;
+      --glass: rgba(15, 23, 42, 0.66);
+      --glass-strong: rgba(30, 41, 59, 0.88);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --ok-bg: rgba(16, 185, 129, 0.24);
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background: linear-gradient(150deg, var(--bg-a), var(--bg-b));
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+      transition: background 0.9s ease, color 0.4s ease;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 10s ease-in-out infinite alternate;
+      transition: background 1s ease;
+    }
+    .orb.one { width: 260px; height: 260px; top: -60px; left: -60px; background: var(--blob-1); }
+    .orb.two { width: 290px; height: 290px; bottom: -80px; right: -70px; background: var(--blob-2); animation-delay: -4s; }
+
+    @keyframes floatOrb {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(24px, 18px) scale(1.1); }
+    }
+
+    .app { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 1; }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand h1 {
+      font-size: 1.24rem; font-weight: 900;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { font-size: 0.72rem; color: var(--muted); }
+
+    .controls-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      border-radius: 99px;
+      padding: 6px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .swatches {
+      display: flex; gap: 4px; padding: 4px 6px; border-radius: 99px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(14px);
+    }
+    .sw { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #fff; cursor: pointer; }
+    .sw.aurora { background: linear-gradient(135deg, #4f46e5, #0891b2); }
+    .sw.peach { background: linear-gradient(135deg, #e11d48, #ea580c); }
+    .sw.mint { background: linear-gradient(135deg, #059669, #0d9488); }
+    .sw.lavender { background: linear-gradient(135deg, #9333ea, #db2777); }
+    .sw.cyber { background: linear-gradient(135deg, #00f5d4, #8b5cf6); }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    }
+    .t-box {
+      background: var(--glass-strong); border: 1px solid var(--border);
+      border-radius: 12px; padding: 7px 4px; text-align: center;
+    }
+    .t-box span { display: block; font-size: 0.6rem; color: var(--muted); font-weight: 700; }
+    .t-box strong { font-size: 0.84rem; color: var(--accent-1); }
+
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .preset {
+      border: 1px solid var(--border); background: var(--glass-strong); color: var(--text);
+      border-radius: 99px; padding: 4px 9px; font-size: 0.7rem; font-weight: 600; cursor: pointer;
+    }
+
+    textarea, select, input[type="range"] { width: 100%; }
+    textarea {
+      min-height: 86px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--glass-strong); color: var(--text); padding: 10px;
+      font-size: 0.84rem; resize: vertical; outline: none;
+    }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .field label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 90px; border: none; border-radius: 13px; padding: 10px;
+      font-weight: 800; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn-go { background: linear-gradient(135deg, var(--accent-1), var(--accent-2)); color: #fff; }
+    .btn-sec { background: var(--glass-strong); color: var(--text); border: 1px solid var(--border); }
+
+    .qr-stage {
+      margin-top: 10px; padding: 14px; border-radius: 16px;
+      background: #fff; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      color: #0f172a;
+    }
+    .packet-tag {
+      font-family: ui-monospace, monospace; font-size: 0.72rem;
+      background: #f1f5f9; padding: 5px 9px; border-radius: 8px;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .bar { height: 8px; border-radius: 99px; background: rgba(148,163,184,0.25); overflow: hidden; margin-top: 8px; }
+    .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent-1), var(--accent-2)); transition: width 0.2s; }
+
+    .log {
+      margin-top: 8px; max-height: 110px; overflow-y: auto;
+      font-family: ui-monospace, monospace; font-size: 0.7rem;
+      background: var(--glass-strong); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .pill { font-size: 0.66rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 800; }
+    .link-bar { display: flex; justify-content: space-between; font-size: 0.74rem; }
+    .link-bar a { color: var(--accent-1); font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body data-theme="aurora">
+  <div class="orb one"></div>
+  <div class="orb two"></div>
+
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Mini-Decimen TX</h1>
+        <p id="themeLabel">Theme: Aurora • Glass Studio</p>
+      </div>
+      <div class="controls-top">
+        <button class="chip-btn" id="muteBtn" onclick="toggleMute()">🔊 Buzz ON</button>
+        <button class="chip-btn active" id="autoBtn" onclick="toggleAutoTheme()">✨ Auto-Cycle</button>
+        <div class="swatches">
+          <div class="sw aurora" onclick="pickTheme('aurora')" title="Aurora"></div>
+          <div class="sw peach" onclick="pickTheme('peach')" title="Peach"></div>
+          <div class="sw mint" onclick="pickTheme('mint')" title="Mint"></div>
+          <div class="sw lavender" onclick="pickTheme('lavender')" title="Lavender"></div>
+          <div class="sw cyber" onclick="pickTheme('cyber')" title="Cyber"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="card telemetry">
+      <div class="t-box"><span>FRAME</span><strong id="frameStat">0/0</strong></div>
+      <div class="t-box"><span>BYTES</span><strong id="byteStat">0B</strong></div>
+      <div class="t-box"><span>HASH</span><strong id="hashStat">-</strong></div>
+      <div class="t-box"><span>ETA</span><strong id="etaStat">0s</strong></div>
+    </div>
+
+    <div class="card">
+      <div class="presets">
+        <button class="preset" onclick="setPreset('hi')">👋 Quick Note</button>
+        <button class="preset" onclick="setPreset('code')">💻 Code Snippet</button>
+        <button class="preset" onclick="setPreset('demo')">🧪 Multi-Chunk Demo</button>
+      </div>
+      <textarea id="msgInput" placeholder="Type text to transmit optically...">Hello from Mini-Decimen Sender! Ready for optical QR transfer.</textarea>
+
+      <div class="row">
+        <div class="field">
+          <label><span>Chunk Size</span><span id="chunkVal">42</span></label>
+          <input type="range" id="chunkRange" min="20" max="120" value="42" oninput="chunkVal.textContent=this.value" />
+        </div>
+        <div class="field">
+          <label><span>Speed (ms/frame)</span><span id="speedVal">700</span></label>
+          <input type="range" id="speedRange" min="250" max="2000" step="50" value="700" oninput="speedVal.textContent=this.value" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-go" id="sendBtn" onclick="startStream()">▶ Transmit</button>
+        <button class="btn btn-sec" onclick="stopStream()">⏹ Stop</button>
+        <button class="btn btn-sec" onclick="copyPackets()">📋 Copy Packets</button>
+      </div>
+
+      <div class="bar"><div id="progBar"></div></div>
+
+      <div class="qr-stage">
+        <div id="qrcode"></div>
+        <div class="packet-tag" id="pktPreview">Waiting to transmit...</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <span>Transmission Log</span>
+        <span class="pill" id="txState">IDLE</span>
+      </div>
+      <div class="log" id="txLog"></div>
+      <div class="link-bar" style="margin-top:8px;">
+        <a href="./Receiver2.html">Open Receiver2.html →</a>
+        <button class="preset" onclick="txLog.innerHTML=''">Clear Log</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = ["aurora", "peach", "mint", "lavender", "cyber"];
+    let themeIdx = 0;
+    let autoTheme = true;
+    let muted = localStorage.getItem("decimen_muted") === "1";
+    let timer = null;
+    let packets = [];
+    let cursor = 0;
+
+    function applyTheme(name) {
+      document.body.setAttribute("data-theme", name);
+      themeIdx = Math.max(0, THEMES.indexOf(name));
+      document.getElementById("themeLabel").textContent =
+        `Theme: ${name[0].toUpperCase() + name.slice(1)} • ${autoTheme ? "Auto-Cycling" : "Locked"}`;
+    }
+
+    function pickTheme(name) {
+      autoTheme = false;
+      document.getElementById("autoBtn").classList.remove("active");
+      applyTheme(name);
+    }
+
+    function toggleAutoTheme() {
+      autoTheme = !autoTheme;
+      document.getElementById("autoBtn").classList.toggle("active", autoTheme);
+      applyTheme(THEMES[themeIdx]);
+    }
+
+    setInterval(() => {
+      if (!autoTheme) return;
+      themeIdx = (themeIdx + 1) % THEMES.length;
+      applyTheme(THEMES[themeIdx]);
+    }, 4500);
+
+    function updateMuteBtn() {
+      const btn = document.getElementById("muteBtn");
+      btn.textContent = muted ? "🔇 Buzz OFF" : "🔊 Buzz ON";
+      btn.classList.toggle("active", !muted);
+    }
+
+    function toggleMute() {
+      muted = !muted;
+      localStorage.setItem("decimen_muted", muted ? "1" : "0");
+      updateMuteBtn();
+    }
+
+    function buzz(freq = 620, ms = 45) {
+      if (muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, ms);
+      } catch (_) {}
+    }
+
+    function logTx(msg) {
+      const el = document.getElementById("txLog");
+      const row = document.createElement("div");
+      row.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      el.prepend(row);
+    }
+
+    function setPreset(kind) {
+      const map = {
+        hi: "Quick optical check from Bhadrapur! ✨",
+        code: "for i in range(5): print('Decimen:', i)",
+        demo: "Mini-Decimen stress test packet sequence 01-02-03-04-05-06-07-08-09-10 for live matrix verification."
+      };
+      document.getElementById("msgInput").value = map[kind] || "";
+    }
+
+    function miniHash(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").toUpperCase();
+    }
+
+    function buildPackets() {
+      const text = document.getElementById("msgInput").value.trim() || "Empty";
+      const size = parseInt(document.getElementById("chunkRange").value, 10);
+      const parts = [];
+      for (let i = 0; i < text.length; i += size) parts.push(text.slice(i, i + size));
+      const total = parts.length;
+      const hash = miniHash(text);
+
+      packets = [`MD|0|${total}|META|TXT|note.txt|${hash}`];
+      parts.forEach((p, i) => packets.push(`MD|${i + 1}|${total}|${p}`));
+
+      document.getElementById("byteStat").textContent = new Blob([text]).size + "B";
+      document.getElementById("hashStat").textContent = hash.slice(0, 6);
+      const speed = parseInt(document.getElementById("speedRange").value, 10);
+      document.getElementById("etaStat").textContent = ((packets.length * speed) / 1000).toFixed(1) + "s";
+    }
+
+    function renderQR(payload) {
+      const box = document.getElementById("qrcode");
+      box.innerHTML = "";
+      new QRCode(box, { text: payload, width: 210, height: 210, correctLevel: QRCode.CorrectLevel.L });
+      document.getElementById("pktPreview").textContent = payload;
+    }
+
+    function startStream() {
+      stopStream();
+      buildPackets();
+      cursor = 0;
+      document.getElementById("txState").textContent = "TRANSMITTING";
+      logTx(`Prepared ${packets.length} frames.`);
+
+      const step = () => {
+        if (cursor >= packets.length) {
+          stopStream();
+          document.getElementById("txState").textContent = "DONE";
+          buzz(980, 120);
+          logTx("Stream complete.");
+          return;
+        }
+        const pkt = packets[cursor];
+        renderQR(pkt);
+        document.getElementById("frameStat").textContent = `${cursor + 1}/${packets.length}`;
+        document.getElementById("progBar").style.width = `${Math.round(((cursor + 1) / packets.length) * 100)}%`;
+        buzz(cursor === 0 ? 540 : 760, 35);
+        logTx(`TX frame ${cursor + 1}/${packets.length}`);
+        cursor++;
+      };
+
+      step();
+      timer = setInterval(step, parseInt(document.getElementById("speedRange").value, 10));
+    }
+
+    function stopStream() {
+      if (timer) { clearInterval(timer); timer = null; }
+      document.getElementById("txState").textContent = "PAUSED";
+    }
+
+    function copyPackets() {
+      buildPackets();
+      navigator.clipboard.writeText(packets.join("\n"))
+        .then(() => logTx(`Copied ${packets.length} packets to clipboard.`));
+    }
+
+    updateMuteBtn();
+    applyTheme("aurora");
+  </script>
+</body>
+</html>
